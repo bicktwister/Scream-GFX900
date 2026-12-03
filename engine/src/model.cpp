@@ -151,6 +151,10 @@ void check_cards() {
             bool built = false;
             for (const char* a : {"gfx1201", "gfx1200", "gfx1100", "gfx1101", "gfx1102", "gfx1103"})
                 if (std::strncmp(prop.gcnArchName, a, 7) == 0) built = true;
+#if FNX_ARCH < 70
+            // gfx900 (MI25) build on the P100 code paths (--offload-arch=gfx900)
+            if (std::strncmp(prop.gcnArchName, "gfx900", 6) == 0) built = true;
+#endif
             if (!built)
                 throw std::runtime_error("card " + std::to_string(dev) + " (" + prop.name + ") is " + prop.gcnArchName +
                                          " and this build has kernels for gfx1201, gfx1200 and gfx1100..gfx1103 only");

@@ -333,7 +333,11 @@ __device__ unsigned rr_tn;
 __device__ int rr_on;
 __device__ __forceinline__ unsigned long long rr_now() {
     unsigned long long t;
+#if FNX_HIP
+    t = wall_clock64();   // HIP: constant-rate wall clock (ticks, not ns; profiling only)
+#else
     asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+#endif
     return t;
 }
 

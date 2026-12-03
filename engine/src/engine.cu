@@ -1521,7 +1521,11 @@ std::vector<std::pair<char*, size_t>> state_pieces(CardBuf& b, const CardW& w, b
 namespace {
 __global__ void k_prof_stamp(unsigned long long* p) {
     unsigned long long t;
+#if FNX_HIP
+    t = wall_clock64();   // HIP: constant-rate wall clock (ticks, not ns; profiling only)
+#else
     asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+#endif
     *p = t;
 }
 constexpr int PROF_CAP = 4096;
@@ -1605,7 +1609,12 @@ void pf_prof_report(int rows) {
     ck(cudaMemcpy(t.data(), p.dev, t.size() * sizeof(unsigned long long), cudaMemcpyDeviceToHost), "pf prof read");
     double sum[PF_N] = {}, all = 0;
     for (size_t i = 0; i + 1 < t.size(); ++i) {
+#ifdef FNX_HIP
+        static const double tick_ms = [] { int khz = 0; hipDeviceGetAttribute(&khz, hipDeviceAttributeWallClockRate, 0); return khz > 0 ? 1.0 / khz : 1e-6; }();
+        const double ms = (double) (t[i + 1] - t[i]) * tick_ms;
+#else
         const double ms = (double) (t[i + 1] - t[i]) / 1e6;
+#endif
         sum[p.kinds[i]] += ms;
         all += ms;
     }
